@@ -1,0 +1,1076 @@
+{
+  "name": "Zerex | AI Business Automation & Appointment Agent (sanitized demo)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Service Enquiry",
+        "formDescription": "Submit a fictional test enquiry for the local portfolio demo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full name",
+              "fieldName": "fullName",
+              "fieldType": "text",
+              "placeholder": "Aarav Mehta",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "placeholder": "owner@example.invalid",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "phone",
+              "fieldType": "text",
+              "placeholder": "+1 555 010 1234",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "fieldName": "company",
+              "fieldType": "text",
+              "placeholder": "Business name",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Service needed",
+              "fieldName": "serviceNeeded",
+              "fieldType": "text",
+              "placeholder": "Appointment automation",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldName": "budget",
+              "fieldType": "text",
+              "placeholder": "Optional range",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldName": "message",
+              "fieldType": "textarea",
+              "placeholder": "Tell us what you need and when.",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "35bfec6d-42d1-4e5e-8a32-e822f4b6c928",
+      "name": "Lead Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const t=v=>String(v??'').trim(),e=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;return items.map(({json})=>{const lead={fullName:t(json.fullName),email:t(json.email),phone:t(json.phone),company:t(json.company),serviceNeeded:t(json.serviceNeeded),budget:t(json.budget),message:t(json.message)},errors=[];if(lead.fullName.length<2)errors.push('fullName must contain at least 2 characters');if(!e.test(lead.email))errors.push('email must be a valid email address');const d=lead.phone.replace(/\\D/g,'');if(d.length<7||d.length>20)errors.push('phone must contain 7 to 20 digits');if(lead.serviceNeeded.length<3)errors.push('serviceNeeded must contain at least 3 characters');if(lead.message.length<10)errors.push('message must contain at least 10 characters');return {json:{...lead,isValid:errors.length===0,validationErrors:errors,processingStatus:errors.length?'rejected':'validated'}}});"
+      },
+      "id": "5c29ec4b-27b8-4b26-822e-4a40f47670f5",
+      "name": "Validate Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "v2-valid-condition",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "14c0e841-2e71-4c28-8e1f-818bfa4b7c48",
+      "name": "Is Lead Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const clean=v=>String(v??'').trim().replace(/\\s+/g,' '),title=v=>v.replace(/\\w\\S*/g,w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()),id=()=>`lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;return items.map(({json})=>{const digits=String(json.phone).replace(/\\D/g,'');return {json:{fullName:title(clean(json.fullName)),email:clean(json.email).toLowerCase(),phone:digits?`+${digits}`:null,company:clean(json.company)||null,serviceNeeded:clean(json.serviceNeeded),budget:clean(json.budget)||null,message:clean(json.message),leadId:id(),receivedAt:new Date().toISOString(),processingStatus:'normalized'}}});"
+      },
+      "id": "447815a7-8090-46e8-88bb-9ecab2f808bf",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>({json:{...json,aiRequest:{provider:'credential-configured-model',input:{serviceNeeded:json.serviceNeeded,message:json.message,budget:json.budget,urgencyHint:'derive from enquiry',buyingIntentHint:'derive from enquiry',completenessHint:'derive from populated fields'},requiredResult:{score:'integer 0-100',classification:'HOT|WARM|COLD',summary:'non-empty string',reason:'non-empty string',suggestedResponse:'non-empty string'}},aiResult:null,aiStatus:'not_configured',processingStatus:'ai_pending'}}));"
+      },
+      "id": "ac8010bd-8de6-42b6-bdb3-4cfbe6aa96dd",
+      "name": "Prepare AI Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const labels=['COLD','WARM','HOT'];const unfence=value=>String(value??'').trim().replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,'').trim();const getText=value=>{if(typeof value==='string')return value;if(value&&typeof value==='object'){if(typeof value.text==='string')return value.text;if(typeof value.output==='string')return value.output;if(typeof value.response?.text==='string')return value.response.text;if(Array.isArray(value.content?.parts))return value.content.parts.map(part=>part?.text).filter(text=>typeof text==='string').join('\\n')}return null};return items.map(({json})=>{const source=json.leadId?json:$('Prepare AI Analysis').item.json;const raw=source.aiResult??json;let r=raw,parseError=null;if(!(r&&typeof r==='object'&&Number.isInteger(r.score))){const text=getText(raw);try{r=JSON.parse(unfence(text))}catch(error){r=null;parseError='AI response was not valid JSON'}}const problems=[];if(parseError)problems.push(parseError);if(!r||typeof r!=='object')problems.push('missing AI result');else{if(!Number.isInteger(r.score)||r.score<0||r.score>100)problems.push('score must be an integer from 0 to 100');const expected=Number.isInteger(r.score)?(r.score>=70?'HOT':r.score>=40?'WARM':'COLD'):null;if(!labels.includes(r.classification))problems.push('classification is invalid');else if(expected&&r.classification!==expected)problems.push('classification does not match score');for(const k of ['summary','reason','suggestedResponse'])if(typeof r[k]!=='string'||!r[k].trim())problems.push(`${k} must be a non-empty string`)}return {json:{...source,aiResult:r,aiResultValid:problems.length===0,aiValidationErrors:problems,aiStatus:problems.length?'invalid':'valid'}}});"
+      },
+      "id": "1554fab6-9640-4b29-be1c-a5a3b0a1b69e",
+      "name": "Validate AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "v2-ai-valid-condition",
+              "leftValue": "={{ $json.aiResultValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "91383657-5ac3-4d02-8546-d96080d7c8b9",
+      "name": "Is AI Result Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const has=(text,terms)=>terms.some(term=>text.includes(term));return items.map(({json})=>{const service=json.serviceNeeded.toLowerCase(),message=json.message.toLowerCase(),all=`${service} ${message}`;let score=10;const reasons=[];if(json.serviceNeeded.length>=12){score+=12;reasons.push('specific service requirement')}if(json.message.length>=80){score+=12;reasons.push('detailed requirements')}if(json.budget){score+=15;reasons.push('stated budget')}if(has(all,['soon','this week','this month','next month','asap','urgent'])){score+=20;reasons.push('near-term timing')}if(has(all,['ready to start','book','proposal','quote','pricing','implement','hire','looking for'])){score+=20;reasons.push('clear buying intent')}if(json.company){score+=6;reasons.push('business details supplied')}if(json.phone){score+=5;reasons.push('phone supplied')}if(has(message,['just checking','information only','no budget'])||message.length<25){score-=18;reasons.push('vague enquiry')}if(has(message,['free','student project','not serious'])){score-=25;reasons.push('low-intent wording')}score=Math.max(0,Math.min(100,score));const classification=score>=70?'HOT':score>=40?'WARM':'COLD';return {json:{...json,score,classification,summary:`${json.fullName}${json.company?` at ${json.company}`:''} is enquiring about ${json.serviceNeeded.toLowerCase()}.`,reason:reasons.join(', ')||'limited enquiry detail',suggestedResponse:`Thanks ${json.fullName.split(' ')[0]} — we received your enquiry about ${json.serviceNeeded.toLowerCase()}. We’ll review the details and follow up with suitable next steps.`,analysisSource:'rule_based_fallback',processingStatus:'scored_fallback'}}});"
+      },
+      "id": "463db3b7-5db9-4182-a091-18a7be7fff8e",
+      "name": "Fallback Rule-Based Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>({json:{...json,score:json.aiResult.score,classification:json.aiResult.classification,summary:json.aiResult.summary.trim(),reason:json.aiResult.reason.trim(),suggestedResponse:json.aiResult.suggestedResponse.trim(),analysisSource:'validated_ai',processingStatus:'scored_ai'}}));"
+      },
+      "id": "99199b86-137f-4fc2-9a66-60b2719b429b",
+      "name": "Apply Validated AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const bookingUrl='https://example.invalid/configure'; // Configure one public booking URL here; leave blank to disable booking offers safely.\nreturn items.map(({json})=>{const duplicateKey=`${json.email}|${json.phone??''}`;const configuredBookingUrl=String(bookingUrl??'').trim();const bookingEligible=['HOT','WARM'].includes(json.classification);const bookingStatus=!bookingEligible?'not_required':configuredBookingUrl?'offered':'not_configured';const customerEmailBody=bookingStatus==='offered'?`Hi ${json.fullName},\n\nThanks for your enquiry regarding ${json.serviceNeeded}.\n\nWe've received your request and our team will review the details.\n\nIf you'd like to schedule a convenient time to discuss your requirements, you can book here:\n\n${configuredBookingUrl}\n\nBest regards,\nDemo Business`:`Hi ${json.fullName},\n\nThanks for your enquiry regarding ${json.serviceNeeded}.\n\nWe've received your request and our team will review the details.\n\nBest regards,\nDemo Business`;return {json:{leadId:json.leadId,timestamp:json.receivedAt,processingStatus:'processed_pending_integrations',fullName:json.fullName,email:json.email,phone:json.phone,company:json.company,serviceNeeded:json.serviceNeeded,budget:json.budget,message:json.message,score:json.score,classification:json.classification,summary:json.summary,reason:json.reason,suggestedResponse:json.suggestedResponse,analysisSource:json.analysisSource,aiStatus:json.aiStatus,aiValidationErrors:json.aiValidationErrors,duplicateKey,duplicateStatus:'not_checked_requires_storage',sheetsStatus:'not_configured',bookingEligible,bookingStatus,customerEmail:{status:'prepared_not_sent',to:json.email,subject:'We received your enquiry',body:customerEmailBody},hotLeadAlert:json.classification==='HOT'?{status:'prepared_not_sent',recommendedNextAction:'Review and contact promptly',name:json.fullName,contact:{email:json.email,phone:json.phone},serviceNeeded:json.serviceNeeded,budget:json.budget,score:json.score,summary:json.summary,reason:json.reason,bookingOffered:bookingStatus==='offered'}:null,booking:{status:bookingStatus,url:bookingStatus==='offered'?configuredBookingUrl:null}}}});"
+      },
+      "id": "21c6dba8-9042-4de0-a006-9312ebacd070",
+      "name": "Build V2 Structured Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_DEMO_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $json.email }}"
+            },
+            {
+              "lookupColumn": "phone",
+              "lookupValue": "={{ $json.phone || '__n8n_blank_phone_not_a_match__' }}"
+            }
+          ]
+        },
+        "combineFilters": "OR",
+        "options": {
+          "returnAllMatches": "returnAllMatches"
+        }
+      },
+      "id": "5ce6c685-9688-494e-83fc-ef7c44b8cfc2",
+      "name": "Check Existing Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1980,
+        160
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=$('Build V2 Structured Output').first().json;const normalizeEmail=value=>String(value??'').trim().toLowerCase();const normalizePhone=value=>String(value??'').replace(/\\D/g,'');const email=normalizeEmail(source.email),phone=normalizePhone(source.phone);let emailMatch=false,phoneMatch=false,matchCount=0;for(const {json:row} of items){const matchesEmail=Boolean(email)&&normalizeEmail(row.email)===email;const matchesPhone=Boolean(phone)&&normalizePhone(row.phone)===phone;if(matchesEmail||matchesPhone){matchCount++;emailMatch||=matchesEmail;phoneMatch||=matchesPhone}}const duplicateMatchedBy=emailMatch&&phoneMatch?'email_and_phone':emailMatch?'email':phoneMatch?'phone':null;return [{json:{...source,duplicateStatus:matchCount?'possible_duplicate':'unique',duplicateMatchedBy,duplicateMatchCount:matchCount}}];"
+      },
+      "id": "6388929f-0bea-4772-bf80-eec02b076e2e",
+      "name": "Determine Duplicate Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>({json:{...$('Build V2 Structured Output').first().json,duplicateStatus:'check_failed',duplicateMatchedBy:null,duplicateMatchCount:null}}));"
+      },
+      "id": "e636c30b-a5f2-4965-9fd0-e8ed21587575",
+      "name": "Recover Duplicate Check Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>({json:{...json,duplicateStatus:json.duplicateStatus,duplicateMatchedBy:json.duplicateMatchedBy??null,duplicateMatchCount:json.duplicateMatchCount??null}}));"
+      },
+      "id": "7a8da796-91f8-430f-a808-a6953cfc4fa8",
+      "name": "Finalize Duplicate State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>({json:{processingStatus:'rejected',message:'Lead was not processed because validation failed.',validationErrors:json.validationErrors,receivedInput:{fullName:json.fullName,email:json.email,phone:json.phone,company:json.company,serviceNeeded:json.serviceNeeded,budget:json.budget,message:json.message}}}));"
+      },
+      "id": "c9b7a9c9-9fe9-4b36-9a58-682a24ff2229",
+      "name": "Build Rejection Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "=RETURN ONLY VALID JSON.\nNO MARKDOWN.\nNO CODE FENCES.\nNO EXPLANATION OUTSIDE THE JSON OBJECT.\n\nClassify this ordinary service-business lead using only the supplied fields. Do not infer sensitive personal traits.\n\nExpected schema:\n{\"score\":85,\"classification\":\"HOT\",\"summary\":\"short factual summary\",\"reason\":\"short reason for the score\",\"suggestedResponse\":\"professional short customer response\"}\n\nHOT: strong buying intent, clear requirement, realistic budget, wants to proceed soon. WARM: genuine interest but incomplete budget/timeline or still exploring. COLD: vague enquiry, low intent, or insufficient buying signals.\n\nLead data: {{ JSON.stringify($json.aiRequest.input) }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "4c055070-3b9e-4622-959d-ebddc0e5ce5a",
+      "name": "Gemini Lead Qualification",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        160
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>{const source=$('Prepare AI Analysis').item.json;return {json:{...source,aiResult:null,aiStatus:'failed',aiValidationErrors:['Gemini request failed; rule-based fallback used']}}});"
+      },
+      "id": "619f0a1d-dc8e-4876-a831-fafdf04a73c0",
+      "name": "Recover Gemini Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_DEMO_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leadId": "={{ $json.leadId }}",
+            "timestamp": "={{ $json.timestamp }}",
+            "fullName": "={{ $json.fullName }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "company": "={{ $json.company }}",
+            "serviceNeeded": "={{ $json.serviceNeeded }}",
+            "budget": "={{ $json.budget }}",
+            "message": "={{ $json.message }}",
+            "score": "={{ $json.score }}",
+            "classification": "={{ $json.classification }}",
+            "summary": "={{ $json.summary }}",
+            "reason": "={{ $json.reason }}",
+            "status": "={{ $json.processingStatus }}",
+            "duplicateStatus": "={{ $json.duplicateStatus }}"
+          },
+          "schema": [
+            {
+              "id": "leadId",
+              "displayName": "leadId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fullName",
+              "displayName": "fullName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "serviceNeeded",
+              "displayName": "serviceNeeded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification",
+              "displayName": "classification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicateStatus",
+              "displayName": "duplicateStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8986b3e8-a808-41d3-ac1a-94e319743dfc",
+      "name": "Save Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2640,
+        160
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=$('Finalize Duplicate State').first().json;return items.map(()=>({json:{...source,sheetsStatus:'saved'}}));"
+      },
+      "id": "e5e0667c-2964-4e83-8a4d-22dfc3750a3c",
+      "name": "Mark Lead Saved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=$('Finalize Duplicate State').first().json;return items.map(()=>({json:{...source,sheetsStatus:'failed'}}));"
+      },
+      "id": "3793685c-b648-48bb-bf84-82ebb9b29ddb",
+      "name": "Recover Google Sheets Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "We received your enquiry",
+        "message": "={{ $json.customerEmail.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ad98429f-3aa7-425b-a2cd-4670d1d25f51",
+      "name": "Send Customer Confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3080,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>({json:{...$('Mark Lead Saved').item.json,customerEmailStatus:'sent'}}));"
+      },
+      "id": "b4322375-7f7d-4532-824f-19f014eef503",
+      "name": "Mark Customer Confirmation Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>({json:{...$('Mark Lead Saved').item.json,customerEmailStatus:'failed'}}));"
+      },
+      "id": "b311fc3e-9de0-4aad-b859-781b77f4b9ba",
+      "name": "Recover Customer Email Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "v2-hot-lead-condition",
+              "leftValue": "={{ $json.classification }}",
+              "rightValue": "HOT",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "11fc1db2-b983-488a-8bda-2277738d239e",
+      "name": "Check Final Classification",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>{const bookingOffered=json.bookingStatus==='offered'?'Yes':'No';const duplicateNote=json.duplicateStatus==='possible_duplicate'?'\\nPossible previous enquiry detected.':'';const body=`New HOT lead received\\n\\nName: ${json.fullName}\\nEmail: ${json.email}\\nPhone: ${json.phone||'Not provided'}\\nCompany: ${json.company||'Not provided'}\\nService: ${json.serviceNeeded}\\nBudget: ${json.budget||'Not provided'}\\nScore: ${json.score} / 100\\nClassification: ${json.classification}\\n\\nAI Summary:\\n${json.summary}\\n\\nWhy this lead is HOT:\\n${json.reason}\\n\\nDuplicate status: ${json.duplicateStatus}${duplicateNote}\\nBooking offered: ${bookingOffered}\\n\\nRecommended action:\\nContact this lead promptly and review their requirements.`;return {json:{...json,ownerAlertEmail:{subject:`HOT Lead: ${json.fullName} - ${json.serviceNeeded}`,body}}}});"
+      },
+      "id": "8bde8a4a-fbb7-4de6-b69b-c62cbfe5fd4d",
+      "name": "Prepare HOT Owner Alert Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "",
+        "subject": "={{ $json.ownerAlertEmail.subject }}",
+        "message": "={{ $json.ownerAlertEmail.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4461367d-ed2f-4387-8bb9-04da78e2c42b",
+      "name": "Send HOT Lead Owner Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3960,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>({json:{...$('Check Final Classification').item.json,ownerAlertStatus:'sent'}}));"
+      },
+      "id": "4a23bffc-6cdf-4dfb-a734-cbee6e180f2f",
+      "name": "Mark Owner Alert Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(()=>({json:{...$('Check Final Classification').item.json,ownerAlertStatus:'failed'}}));"
+      },
+      "id": "578244bf-0305-4275-8b95-f0d8169e8018",
+      "name": "Recover Owner Alert Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items.map(({json})=>({json:{...json,ownerAlertStatus:'not_required'}}));"
+      },
+      "id": "dd8c93b2-612e-4958-abf7-0136f19f9298",
+      "name": "Mark Owner Alert Not Required",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Lead": {
+      "main": [
+        [
+          {
+            "node": "Is Lead Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Lead Valid?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Rejection Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Gemini Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover Gemini Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recover Gemini Failure": {
+      "main": [
+        [
+          {
+            "node": "Fallback Rule-Based Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Result": {
+      "main": [
+        [
+          {
+            "node": "Is AI Result Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is AI Result Valid?": {
+      "main": [
+        [
+          {
+            "node": "Apply Validated AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Rule-Based Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Validated AI Result": {
+      "main": [
+        [
+          {
+            "node": "Build V2 Structured Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Rule-Based Score": {
+      "main": [
+        [
+          {
+            "node": "Build V2 Structured Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build V2 Structured Output": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Leads": {
+      "main": [
+        [
+          {
+            "node": "Determine Duplicate Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover Duplicate Check Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine Duplicate Status": {
+      "main": [
+        [
+          {
+            "node": "Finalize Duplicate State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recover Duplicate Check Failure": {
+      "main": [
+        [
+          {
+            "node": "Finalize Duplicate State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Duplicate State": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead Saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover Google Sheets Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead Saved": {
+      "main": [
+        [
+          {
+            "node": "Send Customer Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Customer Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Mark Customer Confirmation Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover Customer Email Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Customer Confirmation Sent": {
+      "main": [
+        [
+          {
+            "node": "Check Final Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recover Customer Email Failure": {
+      "main": [
+        [
+          {
+            "node": "Check Final Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Final Classification": {
+      "main": [
+        [
+          {
+            "node": "Prepare HOT Owner Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Owner Alert Not Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare HOT Owner Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Send HOT Lead Owner Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send HOT Lead Owner Alert": {
+      "main": [
+        [
+          {
+            "node": "Mark Owner Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover Owner Alert Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
