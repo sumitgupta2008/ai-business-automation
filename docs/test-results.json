@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-01",
+  "scope": "Offline Code-node harness against sanitized export; no n8n runtime or provider requests",
+  "checks": [
+    {
+      "name": "hot fixture: validation and fallback classification",
+      "status": "pass"
+    },
+    {
+      "name": "warm fixture: validation and fallback classification",
+      "status": "pass"
+    },
+    {
+      "name": "cold fixture: validation and fallback classification",
+      "status": "pass"
+    },
+    {
+      "name": "invalid fixture: validation",
+      "status": "pass"
+    },
+    {
+      "name": "AI validation: valid",
+      "status": "pass"
+    },
+    {
+      "name": "AI validation: mismatched label",
+      "status": "pass"
+    },
+    {
+      "name": "AI validation: score outside range",
+      "status": "pass"
+    },
+    {
+      "name": "AI validation: missing response",
+      "status": "pass"
+    },
+    {
+      "name": "AI validation: malformed JSON",
+      "status": "pass"
+    },
+    {
+      "name": "duplicate matching normalizes email and phone",
+      "status": "pass"
+    },
+    {
+      "name": "duplicate lookup failure is explicit",
+      "status": "pass"
+    },
+    {
+      "name": "HOT booking-link eligibility",
+      "status": "pass"
+    },
+    {
+      "name": "WARM booking-link eligibility",
+      "status": "pass"
+    },
+    {
+      "name": "COLD booking-link eligibility",
+      "status": "pass"
+    },
+    {
+      "name": "all connection targets exist",
+      "status": "pass"
+    }
+  ]
+}
