@@ -1,51 +1,28 @@
-# AI Business Automation & Appointment Agent
+# AI Business Automation & Lead Management
 
-**Zerex · n8n · Gemini · Google Sheets · Gmail**
+An n8n workflow for qualifying service-business enquiries and coordinating follow-up. It combines Gemini-assisted classification with structured validation, a rules-based fallback, Google Sheets and Gmail.
 
-- My best-selling freelance project, sold to multiple businesses.
-- Qualifies service-business enquiries, validates AI responses and prepares customer follow-up.
-- Includes a sanitized export, fictional fixtures and technical documentation.
-- Sales history is owner-reported; technical test evidence is listed separately.
+## How it works
 
-## Architecture
+1. Collect, validate and normalise the enquiry.
+2. Ask Gemini to qualify the lead; validate the structured response and fall back to deterministic rules when needed.
+3. Classify the lead and flag possible duplicate matches in Google Sheets.
+4. Store the enquiry, send an acknowledgement and notify the owner about high-priority leads.
+5. Offer a booking link to eligible leads.
 
 ```mermaid
 flowchart LR
- A[Lead form] --> B[Validate and normalize]
- B --> C[Gemini qualification]
- C --> D{AI result valid?}
- C -->|Provider failure| E[Rule-based fallback]
- D -->|No| E
- D -->|Yes| F[Validated AI score]
- E --> G[Build structured result]
- F --> G
- G --> H[Sheets duplicate lookup]
- H --> I[Append lead to Sheets]
- I --> J[Customer Gmail confirmation]
- J --> K{HOT lead?}
- K -->|Yes| L[Owner Gmail alert]
- G --> M[HOT/WARM booking link]
- B -->|Invalid| N[Reject with validation errors]
+  A[Enquiry] --> B[Validate and normalize]
+  B --> C[Gemini qualification]
+  C --> D{Valid response?}
+  D -->|Yes| F[Classify lead]
+  D -->|No or unavailable| E[Rule-based fallback]
+  E --> F
+  F --> G[Duplicate lookup and Sheets record]
+  G --> H[Customer acknowledgement]
+  F --> I[Priority alert and booking link]
 ```
 
-## Implementation and evidence
+## Setup and limitations
 
-| Capability | Verified status |
-|---|---|
-| Form validation, normalization, HOT/WARM/COLD scoring | Implemented; offline fixture checks passed |
-| Gemini node and structured response validation | Implemented; validator tested offline; provider not rerun |
-| Missing/malformed AI fallback | Implemented; local logic checked |
-| Sheets lookup, duplicate flags and append | Implemented; no fresh provider execution |
-| Customer acknowledgement and HOT owner Gmail alert | Implemented; no fresh sends |
-| Appointment booking | Booking-link offer for HOT/WARM; no direct event creation |
-| Recovery branches | Present for Gemini, duplicate lookup, Sheets and Gmail failures |
-
-Historical local notes describe browser-tested integrations. This review independently checked the export and ran the offline harness; it did not repeat those external tests. See [setup](docs/setup.md), [design and limitations](docs/technical.md) and [test evidence](docs/test-results.json).
-
-## Read the results honestly
-
-The latest export contains connected integration nodes; older V1/V2 scaffold notes are superseded for architecture, but do not establish fresh end-to-end success. Duplicate detection flags possible matches and still appends the enquiry. It does not guarantee exactly-once processing or suppress duplicate messages. Sheets append failure terminates that branch before customer email. The Gemini suggested response is validated, while customer acknowledgement uses a deterministic template.
-
-## Safety
-
-Import inactive and use fictional leads only. Credentials, original sheet/calendar identifiers, owner address, runtime metadata and execution data were removed. External services require your own credentials and may have usage limits; this preparation incurred no provider usage or paid services.
+The sanitised workflow is in `workflows/lead-agent.sanitized.json`. See [setup](docs/setup.md) for import and configuration and [technical notes](docs/technical.md) for the integration boundaries. Configure your own credentials and use fictional data when exploring it. A booking link is offered; calendar events are not created directly. Duplicate matches are flagged rather than guaranteed to be prevented. Integration nodes and error paths are implemented, but this description does not claim a fresh end-to-end provider run.
